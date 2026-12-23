@@ -1117,3 +1117,63 @@
     right: 12%;
   }
 }
+
+/* The map stays usable if WebGL is disabled or the GPU context is lost. */
+.map-flat svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.map-flat [role="button"] {
+  cursor: pointer;
+  outline: none;
+}
+.map-flat [role="button"]:focus-visible circle {
+  stroke: #fff;
+  stroke-width: 0.009;
+}
+.anatomy-stage:has(.map-flat) .anatomy-caption[data-progress="false"],
+.anatomy-stage:has(.anatomy-caption[data-progress="true"]) .map-caption {
+  display: none;
+}
+.anatomy-stage .map-caption {
+  position: absolute;
+  bottom: -16px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  color: #c4dedd;
+  font-size: 12px;
+}
+.anatomy-stage .map-tag {
+  display: block;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 600;
+  border-bottom: 1px solid currentColor;
+  padding: 4px 6px;
+  background: #051821eb;
+}
+.anatomy-stage .map-live canvas {
+  touch-action: pan-y !important;
+}
+.anatomy-stage .map-live > div:first-child {
+  touch-action: pan-y !important;
+}
+.anatomy-stage .map-live {
+  cursor: grab;
+}
+.anatomy-stage .map-live:active {
+  cursor: grabbing;
+}
+@media (max-width: 560px) {
+  .anatomy-stage > div.relative {
+    left: 0;
+    right: 0;
+  }
+  .anatomy-stage .map-tag {
+    font-size: 11px;
+  }
+}

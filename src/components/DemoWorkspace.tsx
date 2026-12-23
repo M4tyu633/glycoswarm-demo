@@ -244,7 +244,7 @@ export default function DemoWorkspace() {
                 )
               }
             />
-            <span className="anatomy-caption">
+            <span className="anatomy-caption" data-progress={phase < 3}>
               {phase < 3
                 ? steps[phase]
                 : "Drag to rotate · Choose a specialist"}
