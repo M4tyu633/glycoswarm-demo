@@ -116,7 +116,12 @@ const hotspots: Record<
         ARM_ANGLE,
         1,
       ),
-      limbEndpoint([-HIP_X, HIP_Y, 0], LEG_LEN - LEG_TIP_PULLBACK, LEG_ANGLE, -1),
+      limbEndpoint(
+        [-HIP_X, HIP_Y, 0],
+        LEG_LEN - LEG_TIP_PULLBACK,
+        LEG_ANGLE,
+        -1,
+      ),
       limbEndpoint([HIP_X, HIP_Y, 0], LEG_LEN - LEG_TIP_PULLBACK, LEG_ANGLE, 1),
     ],
     labelOffset: [0, -0.22, 0],
@@ -140,7 +145,7 @@ function useWebGL() {
   useEffect(() => {
     try {
       const c = document.createElement("canvas");
-      setOk(!!(c.getContext("webgl") || c.getContext("experimental-webgl")));
+      setOk(!!c.getContext("webgl2"));
     } catch {
       setOk(false);
     }
@@ -286,7 +291,11 @@ function Markers({
                   }}
                 >
                   <sphereGeometry args={[0.1, 10, 10]} />
-                  <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+                  <meshBasicMaterial
+                    transparent
+                    opacity={0}
+                    depthWrite={false}
+                  />
                 </mesh>
 
                 {isActive ? (
@@ -389,7 +398,7 @@ export default function AnatomyMap({
           This browser cannot draw the 3D patient map.
         </span>
         <span className="text-xs text-muted">
-          Every finding it shows is also in the branches beside it.
+          Use the specialist buttons below to explore the same inputs.
         </span>
       </div>
     );
@@ -397,24 +406,8 @@ export default function AnatomyMap({
 
   return (
     <div className="relative h-full w-full">
-      {/* A WebGL mesh cannot take DOM focus, so the keyboard path is a set of
-          real buttons driving the same state. */}
-      <div className="sr-only">
-        {(Object.keys(hotspots) as HotspotKey[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            onFocus={() => setHover(key)}
-            onBlur={() => setHover(null)}
-            onClick={() => onSelect(key)}
-          >
-            {LABELS[key]}
-            {active === key ? " (selected)" : ""}
-          </button>
-        ))}
-      </div>
-
       <Canvas
+        aria-hidden="true"
         frameloop="demand"
         camera={{ position: [0, 0.05, 2.75], fov: 38 }}
         dpr={[1, 1.75]}
@@ -422,8 +415,16 @@ export default function AnatomyMap({
         onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
       >
         <ambientLight intensity={0.7} />
-        <directionalLight position={[2, 3, 2]} intensity={0.9} color="#dfeef0" />
-        <pointLight position={[-2, 0.6, -1.2]} intensity={0.5} color="#3ba8b6" />
+        <directionalLight
+          position={[2, 3, 2]}
+          intensity={0.9}
+          color="#dfeef0"
+        />
+        <pointLight
+          position={[-2, 0.6, -1.2]}
+          intensity={0.5}
+          color="#3ba8b6"
+        />
         <pointLight position={[0.5, 1, 1.8]} intensity={0.35} color="#f2f7f5" />
         <Suspense fallback={null}>
           <Figure />
