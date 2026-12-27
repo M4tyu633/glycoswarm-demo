@@ -45,7 +45,6 @@ export default function DemoWorkspace() {
   const [phase, setPhase] = useState(3);
   const [panel, setPanel] = useState<"evidence" | "method">("evidence");
   const timer = useRef<ReturnType<typeof setTimeout>[]>([]);
-  useEffect(() => () => timer.current.forEach(clearTimeout), []);
   const patient = source.samples[sample];
   const contract = source.contracts[selected];
   const results = source.contracts.map((item) =>
@@ -103,6 +102,30 @@ export default function DemoWorkspace() {
       });
     }
   }
+  // Portfolio links can open a specific piece of evidence or replay the sample.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sampleNumber = Number(params.get("sample"));
+    const branch = source.contracts.findIndex(
+      (item) => item.id === params.get("specialist"),
+    );
+    const frame = requestAnimationFrame(() => {
+      if (
+        Number.isInteger(sampleNumber) &&
+        sampleNumber > 0 &&
+        sampleNumber <= source.samples.length
+      ) {
+        setSample(sampleNumber - 1);
+      }
+      if (branch >= 0) chooseBranch(branch, true);
+      if (params.get("run") === "1") run();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      timer.current.forEach(clearTimeout);
+    };
+  }, []);
+
   const activeStyle = { "--branch": activeColour } as CSSProperties;
   return (
     <main className="swarm-app" id="main" style={activeStyle} data-step={phase}>
@@ -153,7 +176,7 @@ export default function DemoWorkspace() {
             >
               <path d="M2 1l11 6L2 13z" />
             </svg>
-            {phase < 3 ? "Replaying…" : "Replay workflow"}
+            {phase < 3 ? "Running…" : replayed ? "Run again" : "Run sample"}
           </button>
           <p role="status">{steps[phase]}</p>
         </div>
@@ -241,6 +264,7 @@ export default function DemoWorkspace() {
               onSelect={(key) =>
                 chooseBranch(
                   source.contracts.findIndex((item) => item.id === key),
+                  true,
                 )
               }
             />
