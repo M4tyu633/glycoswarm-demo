@@ -1,25 +1,5 @@
 @import "tailwindcss";
 
-/* ===========================================================================
- * GLYCOSWARM — PRESERVED DEMO
- *
- * ⚠ THIS FILE IS A TOKEN SHEET AND A FEW MATERIALS. Nothing else. Layout,
- * spacing, state and responsive behaviour are Tailwind utilities in the
- * components; 3D is react-three-fiber; the fan-out routing is SVG; motion is
- * `motion`. It used to be the entire design as one hand-written stylesheet with
- * a dark override appended to it, and that is exactly why the result looked
- * like a dashboard template.
- *
- * ART DIRECTION, in the terms it will be judged in:
- *   - the graph IS the composition. Not four cards under a heading.
- *   - display type is huge and tightly tracked; body type is normal size. The
- *     gap between them is violent on purpose. There are no medium headings.
- *   - almost no borders. Space, light and weight separate things.
- *   - depth comes from LIGHT — layered radial fields, a vignette and grain —
- *     never from a card shadow or a glass panel.
- *   - mono labels are rare and precise. Two or three per screen, not twenty.
- * ======================================================================== */
-
 @theme {
   /* The instrument. Blue-black ground, cool panel, warm-neutral type. */
   --color-ground: #08111a;
@@ -45,9 +25,7 @@
   /* The one warm signal. Preservation state, junctions, and nothing else. */
   --color-signal: #e0a86b;
 
-  --font-sans:
-    "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-sans: var(--font-report), Arial, sans-serif;
 }
 
 @layer base {
@@ -61,6 +39,7 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
     overflow-x: hidden;
   }
 

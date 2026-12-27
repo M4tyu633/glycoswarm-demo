@@ -10,10 +10,10 @@ const AnatomyMap = dynamic(() => import("./AnatomyMap"), {
   loading: () => <div className="map-loading">Loading the 3D map…</div>,
 });
 const colours: Record<string, string> = {
-  renal: "#76f8dc",
-  retinal: "#9bc4fb",
+  renal: "#78dcc3",
+  retinal: "#92bdfa",
   neuropathy: "#efb071",
-  cardiovascular: "#de99ff",
+  cardiovascular: "#c4acf6",
 };
 const labels: Record<string, [string, string]> = {
   egfr: ["eGFR", "mL/min/1.73m²"],
@@ -27,14 +27,15 @@ const labels: Record<string, [string, string]> = {
   triglycerides_mg_dl: ["Triglycerides", "mg/dL"],
 };
 const descriptions: Record<string, string> = {
-  renal:
-    "The kidney specialist reads filtration, albumin and creatinine measurements.",
-  retinal:
-    "The retinal specialist uses blood pressure and diabetes duration. It does not analyze retinal images.",
-  neuropathy:
-    "The nerve specialist reads diabetes duration and HbA1c from the same patient panel.",
-  cardiovascular:
-    "The cardiovascular specialist reads the lipid panel independently of the other agents.",
+  renal: "Uses three kidney measurements from the same lab report.",
+  retinal: "Uses blood pressure and years since diagnosis.",
+  neuropathy: "Uses HbA1c and the number of years since diagnosis.",
+  cardiovascular: "Uses three measurements from the lipid panel.",
+};
+const names: Record<string, string> = {
+  ldl_mg_dl: "LDL cholesterol",
+  hdl_mg_dl: "HDL cholesterol",
+  systolic_bp: "Systolic blood pressure",
 };
 const format = (value: number) => Number(value.toFixed(2)).toString();
 
@@ -82,12 +83,12 @@ export default function DemoWorkspace() {
   const [replayed, setReplayed] = useState(false);
   const branchButtons = useRef<HTMLDivElement>(null);
   const count = synthesis.evidence_count;
-  const available = count + " of 4 specialists available";
+  const available = count + " of " + source.contracts.length + " online";
   const steps = [
-    "Reading sample inputs",
-    "Tracing four specialists",
-    "Combining results",
-    replayed ? "Complete · " + available : available,
+    "Reading measurements…",
+    "Running specialists…",
+    "Combining results…",
+    available,
   ];
   function chooseBranch(index: number, reveal = false) {
     if (index < 0) return;
@@ -152,19 +153,19 @@ export default function DemoWorkspace() {
               />
             ))}
           </svg>
-          Glyco<span>Swarm</span>
+          GlycoSwarm
         </a>
         <span className="swarm-nav-note">Research demo</span>
         <a href="https://matthewlabrador.vercel.app/work/glycoswarm-ai">
           About the project ↗
         </a>
       </header>
-      <aside className="swarm-demo-notice">
-        <strong>Sample data only</strong> Fixed calculations, no live AI or
-        clinical recommendations.
-      </aside>
       <header className="swarm-heading">
-        <h1>Explore a sample case</h1>
+        <h1>Lab report</h1>
+        <p className="swarm-demo-notice">
+          This demo uses sample data and a fixed formula. No live AI or medical
+          advice.
+        </p>
         <div className="swarm-run">
           <button onClick={run} disabled={phase < 3} type="button">
             <svg
@@ -178,15 +179,11 @@ export default function DemoWorkspace() {
             </svg>
             {phase < 3 ? "Running…" : replayed ? "Run again" : "Run sample"}
           </button>
-          <p role="status">{steps[phase]}</p>
         </div>
       </header>
       <div className="swarm-workspace">
         <aside className="patient-panel" aria-label="Sample measurements">
-          <div className="panel-label">
-            <span>Sample case</span>
-            <span>NHANES</span>
-          </div>
+          <h2>Measurements</h2>
           <label htmlFor="sample-patient" className="sr-only">
             Choose a sample
           </label>
@@ -198,7 +195,7 @@ export default function DemoWorkspace() {
             {source.samples.map((item, index) => (
               <option value={index} key={item.patient_id}>
                 Sample {String(index + 1).padStart(2, "0")} · {item.age} years ·{" "}
-                {item.sex}
+                {item.sex === "M" ? "Male" : "Female"}
               </option>
             ))}
           </select>
@@ -213,21 +210,8 @@ export default function DemoWorkspace() {
             <span aria-hidden="true">{measurementsOpen ? "−" : "+"}</span>
           </button>
           <div id="measurements" data-open={measurementsOpen}>
-            <div className="patient-demographics">
-              <span>
-                <strong>{patient.age}</strong>years
-              </span>
-              <span>
-                <strong>{patient.sex}</strong>recorded sex
-              </span>
-              <span>
-                <strong>{format(patient.a1c_percent)}</strong>HbA1c %
-              </span>
-            </div>
-            <h2>Lab results</h2>
             <p className="panel-intro">
-              Highlighted values are the inputs for the{" "}
-              {contract.name.toLowerCase()} specialist.
+              Highlighted values go to the selected specialist.
             </p>
             <dl className="patient-labs">
               {Object.entries(labels).map(([field, [name, unit]]) => (
@@ -236,8 +220,7 @@ export default function DemoWorkspace() {
                   data-relevant={contract.fields.includes(field)}
                 >
                   <dt>
-                    {name}
-                    <small>{unit}</small>
+                    {name} <small>({unit})</small>
                     {contract.fields.includes(field) && (
                       <span className="sr-only">Selected input</span>
                     )}
@@ -251,10 +234,12 @@ export default function DemoWorkspace() {
           </div>
         </aside>
         <section className="anatomy-panel" aria-label="Explore specialists">
-          <div className="panel-label">
-            <span>Specialists</span>
-            <span>Choose a branch</span>
-          </div>
+          <header className="map-heading">
+            <h2>Specialists</h2>
+            <span role="status" aria-atomic="true">
+              {steps[phase]}
+            </span>
+          </header>
           <div className="anatomy-stage">
             <div className="anatomy-orbit" aria-hidden="true" />
             <AnatomyMap
@@ -269,9 +254,7 @@ export default function DemoWorkspace() {
               }
             />
             <span className="anatomy-caption" data-progress={phase < 3}>
-              {phase < 3
-                ? steps[phase]
-                : "Drag to rotate · Choose a specialist"}
+              {phase < 3 ? steps[phase] : "Drag to rotate the model"}
             </span>
           </div>
           <div
@@ -292,11 +275,16 @@ export default function DemoWorkspace() {
               >
                 <strong>{item.name}</strong>
                 <span>
-                  {missing.includes(item.id)
-                    ? "Unavailable"
-                    : phase < 2
-                      ? "Reading…"
-                      : results[index].risk_score!.toFixed(2) + " demo index"}
+                  {missing.includes(item.id) ? (
+                    "Unavailable"
+                  ) : phase < 2 ? (
+                    "Reading…"
+                  ) : (
+                    <>
+                      <span>Demo index</span>{" "}
+                      <b>{results[index].risk_score!.toFixed(2)}</b>
+                    </>
+                  )}
                 </span>
               </button>
             ))}
@@ -308,10 +296,6 @@ export default function DemoWorkspace() {
           aria-labelledby="evidence-title"
         >
           <div className="selected-branch">
-            <div className="panel-label">
-              <span>Selected specialist</span>
-              <span>0{selected + 1} / 04</span>
-            </div>
             <h2 id="evidence-title" aria-live="polite">
               {contract.name}
             </h2>
@@ -326,7 +310,7 @@ export default function DemoWorkspace() {
                 aria-pressed={panel === "evidence"}
                 onClick={() => setPanel("evidence")}
               >
-                Input &amp; output
+                Result
               </button>
               <button
                 type="button"
@@ -339,24 +323,36 @@ export default function DemoWorkspace() {
             {panel === "evidence" ? (
               <div className="evidence-detail" key={contract.id + "-" + sample}>
                 <div className="demo-index">
-                  <span>Dataset-relative demo index</span>
-                  <strong>
-                    {result.available
-                      ? phase < 2
-                        ? "—"
-                        : result.risk_score!.toFixed(2)
-                      : "—"}
-                  </strong>
+                  <div className="index-value">
+                    <span>Demo index</span>
+                    <strong>
+                      {result.available && phase >= 2
+                        ? result.risk_score!.toFixed(2)
+                        : "—"}
+                    </strong>
+                  </div>
+                  <div className="index-scale" aria-hidden="true">
+                    0
+                    <div className="index-axis">
+                      {Array.from({ length: 11 }, (_, n) => (
+                        <span key={n} />
+                      ))}
+                      {result.available && phase >= 2 && (
+                        <i style={{ left: result.risk_score! * 100 + "%" }} />
+                      )}
+                    </div>
+                    1
+                  </div>
                   <p>
                     {result.available
-                      ? "This index shows relative position in the sample dataset. It does not measure disease probability."
-                      : "This specialist is offline. Its result is excluded."}
+                      ? "This rank compares measurements across samples. It doesn’t estimate disease risk."
+                      : "This specialist is offline. Its measurements are still visible, but it contributes no result."}
                   </p>
                 </div>
                 <dl className="contract-values">
                   {Object.entries(result.input_labs).map(([field, value]) => (
                     <div key={field}>
-                      <dt>{labels[field][0]}</dt>
+                      <dt>{names[field] ?? labels[field][0]}</dt>
                       <dd>
                         {format(value)} <small>{labels[field][1]}</small>
                       </dd>
@@ -367,17 +363,23 @@ export default function DemoWorkspace() {
             ) : (
               <div className="method-detail">
                 <p>
-                  Each measurement is ranked against the archived samples. The
-                  calculation reverses the ranks for eGFR and HDL, then takes
-                  the highest adjusted rank as the demo index.
+                  Each specialist ranks its measurements against the other
+                  samples in the dataset.
                 </p>
-                <pre>
-                  {result.code_used || "This specialist is unavailable."}
-                </pre>
                 <p>
-                  The original agents generated scoring code. This demo uses the
-                  same fixed formula on every run.
+                  For eGFR and HDL, lower readings get a higher rank. For every
+                  other measurement, higher readings get a higher rank.
                 </p>
+                <p>
+                  The highest of these ranks becomes the demo index, on a scale
+                  from 0 to 1.
+                </p>
+                {result.available && (
+                  <details>
+                    <summary>View formula</summary>
+                    <pre>{result.code_used}</pre>
+                  </details>
+                )}
               </div>
             )}
           </div>
@@ -396,74 +398,52 @@ export default function DemoWorkspace() {
                   );
                 }}
               />
-              <span>Simulate this specialist being unavailable</span>
+              <span>
+                Take this specialist offline
+                <span className="sr-only"> ({contract.name})</span>
+              </span>
             </label>
-            <div className="synthesis-card" aria-live="polite">
-              <span className="swarm-overline">Synthesis</span>
-              <div>
-                <strong>
-                  {phase < 3 ? "—" : count}
-                  <small>/4</small>
-                </strong>
-                <span>
-                  specialist outputs
-                  <br />
-                  available
-                </span>
-              </div>
-              <p>
-                {phase < 3
-                  ? steps[phase]
-                  : count === 4
-                    ? "All four specialists contributed."
-                    : count === 0
-                      ? "All specialists are offline. No results to combine."
-                      : "Offline specialists are left out of the combined result."}
-              </p>
-              {count < 4 && (
-                <button
-                  type="button"
-                  className="restore"
-                  onClick={() => {
-                    finish();
-                    setReplayed(false);
-                    setMissing([]);
-                  }}
-                >
-                  Restore all specialists ↺
-                </button>
-              )}
-            </div>
+            {count < source.contracts.length && (
+              <button
+                type="button"
+                className="restore"
+                onClick={() => {
+                  finish();
+                  setReplayed(false);
+                  setMissing([]);
+                }}
+              >
+                Restore all specialists
+              </button>
+            )}
           </div>
         </section>
       </div>
       <section className="swarm-explainer">
         <div>
-          <p className="swarm-overline">AMD Developer Hackathon</p>
           <h2>How GlycoSwarm works</h2>
         </div>
         <div>
           <p>
-            I designed a LangGraph workflow that sends each specialist only the
-            measurements it needs. The four branches run in parallel. If a
-            service stops responding, the other branches can still finish.
+            For the AMD Developer Hackathon, I built a LangGraph workflow that
+            sends each specialist only the measurements it needs. All four run
+            in parallel. Switch one off to see how the others keep working.
           </p>
           <details>
             <summary>
               What’s in this demo?<span aria-hidden="true">+</span>
             </summary>
             <p>
-              The NHANES samples, specialist inputs and 3D map come from the
-              original project. The hackathon servers are offline. This version
-              calculates demo indices in your browser and leaves missing results
-              empty.
+              The three sample reports use NHANES data from the original
+              project. This demo calculates each index in your browser using a
+              fixed formula. If a specialist goes offline, its result stays
+              blank.
             </p>
           </details>
         </div>
       </section>
       <footer className="swarm-footer">
-        <span>GlycoSwarm AI</span>
-        <span>Matthew Labrador &amp; team</span>
+        <span>GlycoSwarm · Matthew Labrador</span>
         <a href="https://matthewlabrador.vercel.app/">Portfolio ↗</a>
       </footer>
     </main>
